@@ -33,10 +33,10 @@ jobs:
           git init -q "$RUNNER_TEMP/sdk"
           git -C "$RUNNER_TEMP/sdk" fetch -q --depth 1 https://github.com/ps5-payload-dev/sdk "$SDK"
           git -C "$RUNNER_TEMP/sdk" checkout -q FETCH_HEAD
-          make -s -C "$RUNNER_TEMP/sdk" DESTDIR="$RUNNER_TEMP/kit" LLVM_CONFIG=llvm-config-18 install
+          make -s -C "$RUNNER_TEMP/sdk" DESTDIR="$RUNNER_TEMP/kit" LLVM_CONFIG=/usr/bin/llvm-config-18 install
 
       - name: Build Noctra
-        run: PS5_PAYLOAD_SDK="$RUNNER_TEMP/kit" LLVM_CONFIG=llvm-config-18 ./build.sh out
+        run: PS5_PAYLOAD_SDK="$RUNNER_TEMP/kit" LLVM_CONFIG=/usr/bin/llvm-config-18 ./build.sh out
 
       - uses: actions/upload-artifact@v7
         with:
