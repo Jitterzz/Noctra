@@ -1,0 +1,60 @@
+name: Build Noctra
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+env:
+  # The PS5 payload SDK, main branch, December 27, 2026. The newest release doesn't know 14.42 yet.
+  SDK: ca939c8d983adfce23df9d58d803695452424e3b
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Get the tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-18 lld-18 llvm-18 gcc python3
+
+      - name: Build the PS5 SDK
+        run: |
+          git init -q "$RUNNER_TEMP/sdk"
+          git -C "$RUNNER_TEMP/sdk" fetch -q --depth 1 https://github.com/ps5-payload-dev/sdk "$SDK"
+          git -C "$RUNNER_TEMP/sdk" checkout -q FETCH_HEAD
+          make -s -C "$RUNNER_TEMP/sdk" DESTDIR="$RUNNER_TEMP/kit" LLVM_CONFIG=llvm-config-18 install
+
+      - name: Build Noctra
+        run: PS5_PAYLOAD_SDK="$RUNNER_TEMP/kit" LLVM_CONFIG=llvm-config-18 ./build.sh out
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Noctra
+          path: out/Noctra.elf
+          if-no-files-found: error
+
+      # The payload branch only ever holds the newest file and the listing for Payload Manager.
+      - name: Put it where Payload Manager finds it
+        run: |
+          mkdir listing
+          cp out/Noctra.elf listing/
+          python3 tools/make_listing.py out/Noctra.elf "$(tr -d '[:space:]' < VERSION)" \
+            "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/payload" listing/payloads.json
+          cd listing
+          git init -q -b payload
+          git config user.name "$GITHUB_REPOSITORY_OWNER"
+          git config user.email "$GITHUB_REPOSITORY_OWNER_ID+$GITHUB_REPOSITORY_OWNER@users.noreply.github.com"
+          git add Noctra.elf payloads.json
+          git commit -q -m "Noctra $(tr -d '[:space:]' < ../VERSION)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" payload
