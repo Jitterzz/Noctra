@@ -1,0 +1,14 @@
+{
+  "name": "Noctra",
+  "payloads": [
+    {
+      "name": "Noctra",
+      "filename": "Noctra.elf",
+      "url": "https://raw.githubusercontent.com/Jitterzz/Noctra/payload/Noctra.elf",
+      "description": "Mod menu for Black Ops III Zombies, version 1.33. Start it once, then go to the Zombies lobby.",
+      "version": "v0.1.0",
+      "category": "Cheats & Modding",
+      "checksum": "88b8546956af4485b66a2af57a1ad7055850a2a4b7c43508725f231896d5ab48"
+    }
+  ]
+}
